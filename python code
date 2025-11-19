@@ -1,0 +1,104 @@
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+from sklearn.preprocessing import LabelEncoder
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score
+from sklearn import metrics
+from sklearn.metrics import classification_report
+from sklearn.metrics import confusion_matrix
+from sklearn.neighbors import KNeighborsClassifier
+from sklearn.tree import DecisionTreeClassifier
+
+data = pd.read_csv("C:/Users/shiva/OneDrive/Desktop/ICRISAT-District Level Data.csv")
+data
+
+print(data.head(10))
+
+print(data.info())#descriptive analysis
+#Here 2149 entries in the data
+print(data.columns)
+
+print(data.describe())#Statistical Analysis
+
+
+print(data.isnull().sum())
+#There is no null values in the data set
+print("Unique values: \n",data.nunique())
+
+numerical_data = ['PRIMARY SECTOR CONSTANT PRICES','PRIMARY SECTOR CURRENT PRICES','SECONDARY SECTOR CONSTANT PRICES','SECONDARY SECTOR CURRENT PRICES','TERTIARY SECTOR CONSTANT PRICES','TERTIARY SECTOR CURRENT PRICES']
+corr_matr = data[numerical_data].corr()  
+print(corr_matr)
+
+sns.heatmap(corr_matr,annot=True,cmap='coolwarm',fmt='.2f')
+plt.show()
+
+
+sns.pairplot(data[numerical_data],palette='Pastel')
+plt.show()
+
+sns.boxplot(data=data,x='PRIMARY SECTOR CONSTANT PRICES',y='SECONDARY SECTOR CONSTANT PRICES',palette='pastel')
+plt.show()
+
+#Handling the outliers
+def remove_outliers_iqr(data, column):
+    Q1 = data[column].quantile(0.25)
+    Q3 = data[column].quantile(0.75)
+    IQR = Q3 - Q1
+    lower_bound = Q1 - 1.5 * IQR
+    upper_bound = Q3 + 1.5 * IQR
+
+    data = data[(data[column] >= lower_bound) & (data[column] <= upper_bound)]
+    return data
+
+for value in numerical_data:
+    data = remove_outliers_iqr(data,value)
+
+print(data)
+
+data.drop('State Name',axis=1,inplace=True)
+data.drop('Dist Name',axis=1,inplace=True)
+print(data.columns)
+
+X = data.drop(labels=["PER CAPITA CURRENT PRICES (1000 in Rs)"], axis=1)
+Y = data['PER CAPITA CURRENT PRICES (1000 in Rs)']
+print(X.columns)
+
+X_train, X_test, y_train, y_test = train_test_split(X, Y, test_size=0.2, random_state=42)
+
+#KNeighborsClassifier
+model = KNeighborsClassifier(n_neighbors=3)
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+
+accuracy_scores = []
+
+for k in range(1, 20):
+    model = KNeighborsClassifier(n_neighbors=k)
+    model.fit(X_train, y_train)
+    preds = model.predict(X_test)
+    acc = accuracy_score(y_test, preds)
+    accuracy_scores.append(acc)
+
+# Plot accuracy vs k
+import matplotlib.pyplot as plt
+plt.plot(range(1, 20), accuracy_scores, marker='o')
+plt.title("KNN Accuracy for Different k Values")
+plt.xlabel("Number of Neighbors (k)")
+plt.ylabel("Accuracy")
+plt.show()
+
+print("NeighbourClassifier Accuracy:", accuracy_score(y_test, y_pred))
+print("\nClassification Report:\n", classification_report(y_test, y_pred))
+print("\nConfusion Matrix:\n", confusion_matrix(y_test, y_pred))
+
+#DecisionTreeClassifier
+dtree = DecisionTreeClassifier(max_depth=3, random_state=42)
+dtree.fit(X_train, y_train)
+y_pred_tree = dtree.predict(X_test)
+print("DecisionTreeClassifier Accuracy:", accuracy_score(y_test, y_pred_tree))
+print("\nClassification Report:\n", classification_report(y_test, y_pred_tree))
+print("\nConfusion Matrix:\n", confusion_matrix(y_test, y_pred_tree))
